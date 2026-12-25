@@ -1,0 +1,55 @@
+# rasuvaeff/webhooks-testing
+
+Framework-agnostic contract checks for `rasuvaeff/webhooks` storages.
+
+## Install
+
+```bash
+composer require --dev rasuvaeff/webhooks-testing
+```
+
+## Rules
+
+- Namespace `Rasuvaeff\WebhooksTesting`. Requires `rasuvaeff/webhooks` ^0.1.
+  No test framework dependency.
+- `StorageContract::deliveryScenarios()`: 40 checks of
+  `WebhookDeliveryStorage`, keyed by name, each a `DeliveryStorageScenario`.
+- `StorageContract::nonceScenarios()`: 6 checks of `NonceStorage`, keyed by
+  name, each a `NonceStorageScenario`.
+- `$scenario->run(Closure $factory)`: the factory takes nothing and returns an
+  EMPTY storage. No clock is involved: delivery scenarios pass every moment as
+  an argument of `claimReady()`.
+- A failed check throws `ContractViolationException`; the message names the
+  step, the expected value and what the storage answered.
+- Keys are compared byte for byte: delivery ids and nonces that differ only in
+  case, accents or a trailing space are different. A storage on a
+  case-insensitive database column fails those scenarios.
+- Moments in the scenarios are whole seconds in UTC.
+
+## Usage
+
+```php
+use Rasuvaeff\WebhooksTesting\ContractViolationException;
+use Rasuvaeff\WebhooksTesting\StorageContract;
+
+foreach (StorageContract::deliveryScenarios() as $name => $scenario) {
+    try {
+        $scenario->run(fn () => new MyDeliveryStorage($emptyDatabase()));
+    } catch (ContractViolationException $violation) {
+        echo $name, ': ', $violation->getMessage(), "\n";
+    }
+}
+
+foreach (StorageContract::nonceScenarios() as $name => $scenario) {
+    $scenario->run(fn () => new MyNonceStorage($emptyDatabase()));
+}
+```
+
+With a data provider (Testo `#[DataProvider]` + `#[ExpectNoAssertions]`,
+PHPUnit `#[DataProvider]` + `#[DoesNotPerformAssertions]`): yield
+`$name => [$scenario]` and call `$scenario->run($factory)` in the test.
+
+## What the scenarios do not cover
+
+Two processes claiming or adding at once; the cleanup of old rows; how long a
+`last_error` a backend keeps.
