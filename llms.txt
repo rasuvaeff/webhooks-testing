@@ -12,7 +12,7 @@ composer require --dev rasuvaeff/webhooks-testing
 
 - Namespace `Rasuvaeff\WebhooksTesting`. Requires `rasuvaeff/webhooks` ^0.1.
   No test framework dependency.
-- `StorageContract::deliveryScenarios()`: 40 checks of
+- `StorageContract::deliveryScenarios()`: 42 checks of
   `WebhookDeliveryStorage`, keyed by name, each a `DeliveryStorageScenario`.
 - `StorageContract::nonceScenarios()`: 6 checks of `NonceStorage`, keyed by
   name, each a `NonceStorageScenario`.

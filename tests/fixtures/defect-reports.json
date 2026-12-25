@@ -67,6 +67,7 @@
             "saving again updates the attempt": "getById() after saving an attempt, attempts: expected 1, got 0",
             "a claimed copy saves its attempt and keeps the lease": "getById() after save() by the worker that holds the lease, attempts: expected 1, got 0",
             "save without a token leaves the lease": "getById() after save() of a claimed delivery by a copy without a token, attempts: expected 1, got 0",
+            "every write says whether it landed": "save() by the worker that holds the lease: expected true, got false",
             "an expired lease nobody took over still belongs to its worker": "getById() after save() under an expired lease nobody took over, attempts: expected 1, got 0",
             "a save under a lost lease is dropped": "getById() after save() by a worker whose lease was taken over, attempts: expected 1, got 0"
         },
@@ -88,12 +89,14 @@
             "a worker write never creates a delivery": "getById() after save() of a claimed copy of an unknown delivery: delivery \"d-saved\" is in the storage"
         },
         "SaveOfAClaimedCopyIgnoresTheToken": {
+            "every write says whether it landed": "save() after another worker took the delivery over: expected false, got true",
             "a copy whose lease was released is dropped": "getById() after save() of a copy whose lease was released, attempts: expected 0, got 1",
             "a claimed copy of a finished delivery is dropped": "getById() after save() of a claimed copy of a delivered delivery, attempts: expected 1, got 2",
             "a save under a lost lease is dropped": "getById() after save() by a worker whose lease was taken over, lastAttemptAt: expected \"2026-01-01 00:23:20\", got \"2026-01-01 00:23:10\""
         },
         "SaveOfAClaimedCopyIsDropped": {
             "a claimed copy saves its attempt and keeps the lease": "getById() after save() by the worker that holds the lease, attempts: expected 1, got 0",
+            "every write says whether it landed": "save() by the worker that holds the lease: expected true, got false",
             "an expired lease nobody took over still belongs to its worker": "getById() after save() under an expired lease nobody took over, attempts: expected 1, got 0",
             "a save under a lost lease is dropped": "getById() after save() by a worker whose lease was taken over, attempts: expected 1, got 0"
         },
@@ -138,7 +141,8 @@
             "findPending lists claimed and waiting deliveries and claims nothing": "findPending() with a claimed delivery and one in backoff: expected [\"d-claimed\",\"d-waiting\",\"d-new\"], got [\"d-claimed\",\"d-new\"]"
         },
         "FindPendingIgnoresTheLimit": {
-            "findPending lists pending deliveries oldest first": "findPending(2): expected [\"d-a\",\"d-b\"], got [\"d-a\",\"d-b\",\"d-late\"]"
+            "findPending lists pending deliveries oldest first": "findPending(2): expected [\"d-a\",\"d-b\"], got [\"d-a\",\"d-b\",\"d-late\"]",
+            "a limit below one claims and lists nothing": "findPending() with a limit of 0: expected [], got [\"d-1\",\"d-2\"]"
         },
         "FindPendingClaims": {
             "findPending lists claimed and waiting deliveries and claims nothing": "claimReady() after findPending(): expected [\"d-new\"], got []"
@@ -151,6 +155,7 @@
         },
         "ClaimIgnoresTheLimit": {
             "claimReady honours the limit": "claimReady() with a limit of 2: expected [\"d-1\",\"d-2\"], got [\"d-1\",\"d-2\",\"d-3\"]",
+            "a limit below one claims and lists nothing": "claimReady() with a limit of 0: expected [], got [\"d-1\",\"d-2\"]",
             "every claimReady call has its own token": "Error: Call to a member function getClaimToken() on null",
             "releaseClaim needs a lease": "claimReady() with a limit of 1: expected [\"d-finished\"], got [\"d-finished\",\"d-free\"]"
         },
@@ -164,6 +169,7 @@
             "a lease holds until it expires": "the new lease carries the token of the expired one: expected false, got true",
             "every claimReady call has its own token": "two claimReady() calls share a token: expected false, got true",
             "releaseClaim frees the lease": "a second releaseClaim() of the same copy: expected false, got true",
+            "every write says whether it landed": "save() after another worker took the delivery over: expected false, got true",
             "a copy whose lease was released is dropped": "getById() after save() of a copy whose lease was released, attempts: expected 0, got 1",
             "a claimed copy of a finished delivery is dropped": "getById() after save() of a claimed copy of a delivered delivery, attempts: expected 1, got 2",
             "a save under a lost lease is dropped": "getById() after save() by a worker whose lease was taken over, lastAttemptAt: expected \"2026-01-01 00:23:20\", got \"2026-01-01 00:23:10\"",
@@ -174,6 +180,7 @@
             "a lease holds until it expires": "the new lease carries the token of the expired one: expected false, got true",
             "every claimReady call has its own token": "two claimReady() calls share a token: expected false, got true",
             "releaseClaim frees the lease": "a second releaseClaim() of the same copy: expected false, got true",
+            "every write says whether it landed": "save() after another worker took the delivery over: expected false, got true",
             "a save under a lost lease is dropped": "getById() after save() by a worker whose lease was taken over, lastAttemptAt: expected \"2026-01-01 00:23:20\", got \"2026-01-01 00:23:10\"",
             "an outcome under a lost lease is dropped": "getById() after markDelivered() by a worker whose lease was taken over, status: expected pending, got delivered",
             "a release under a lost lease leaves the lease": "releaseClaim() by a worker whose lease was taken over: expected false, got true"
@@ -191,12 +198,14 @@
         },
         "ClaimLeaseNeverExpires": {
             "a lease holds until it expires": "claimReady() when the lease has expired: expected [\"d-1\"], got []",
+            "every write says whether it landed": "claimReady() once the lease has run out: expected [\"d-1\",\"d-2\"], got []",
             "a save under a lost lease is dropped": "claimReady() when the lease has expired: expected [\"d-1\"], got []",
             "an outcome under a lost lease is dropped": "claimReady() when the lease has expired: expected [\"d-1\"], got []",
             "a release under a lost lease leaves the lease": "claimReady() when the lease has expired: expected [\"d-1\"], got []"
         },
         "ClaimLeaseExpiresASecondLate": {
             "a lease holds until it expires": "claimReady() when the lease has expired: expected [\"d-1\"], got []",
+            "every write says whether it landed": "claimReady() once the lease has run out: expected [\"d-1\",\"d-2\"], got []",
             "a save under a lost lease is dropped": "claimReady() when the lease has expired: expected [\"d-1\"], got []",
             "an outcome under a lost lease is dropped": "claimReady() when the lease has expired: expected [\"d-1\"], got []",
             "a release under a lost lease leaves the lease": "claimReady() when the lease has expired: expected [\"d-1\"], got []"
@@ -230,7 +239,8 @@
         },
         "ClaimWithoutThresholdsHandsOutNothing": {
             "without thresholds every pending delivery is ready": "claimReady() with no thresholds: expected [\"d-1\"], got []",
-            "markFailed records the outcome": "claimReady() of the only pending delivery \"d-1\": expected [\"d-1\"], got []"
+            "markFailed records the outcome": "claimReady() of the only pending delivery \"d-1\": expected [\"d-1\"], got []",
+            "every write says whether it landed": "claimReady() once the lease has run out: expected [\"d-1\",\"d-2\"], got [\"d-2\"]"
         },
         "ClaimSkipsExhausted": {
             "claimReady hands out a delivery that is out of attempts": "claimReady() of a delivery that is out of attempts and inside its backoff: expected [\"d-exhausted\"], got []"
@@ -252,7 +262,8 @@
             "an attempt count below the lowest threshold is ready": "claimReady() of a delivery with fewer attempts than any threshold names: expected [\"d-1\"], got []",
             "without thresholds every pending delivery is ready": "claimReady() with no thresholds: expected [\"d-1\"], got []",
             "claimReady hands out a delivery that is out of attempts": "claimReady() of a delivery that is out of attempts and inside its backoff: expected [\"d-exhausted\"], got []",
-            "markFailed records the outcome": "claimReady() of the only pending delivery \"d-1\": expected [\"d-1\"], got []"
+            "markFailed records the outcome": "claimReady() of the only pending delivery \"d-1\": expected [\"d-1\"], got []",
+            "every write says whether it landed": "claimReady() once the lease has run out: expected [\"d-1\",\"d-2\"], got [\"d-2\"]"
         },
         "MarkDeliveredKeepsTheOldAttempt": {
             "markDelivered records the outcome": "getById() after markDelivered(), attempts: expected 1, got 0",
@@ -280,29 +291,36 @@
             "an outcome under a lost lease is dropped": "getById() after markFailed() by the worker that took the lease over, status: expected failed, got delivered"
         },
         "MarkDeliveredOverwritesAFailedDelivery": {
-            "a finished delivery stays finished": "getById() after markDelivered() of a failed delivery, status: expected failed, got delivered"
+            "a finished delivery stays finished": "getById() after markDelivered() of a failed delivery, status: expected failed, got delivered",
+            "every write says whether it landed": "markDelivered() of a delivery that has already failed: expected false, got true"
         },
         "MarkFailedOverwritesADeliveredDelivery": {
-            "a finished delivery stays finished": "getById() after markFailed() of a delivered delivery, status: expected delivered, got failed"
+            "a finished delivery stays finished": "getById() after markFailed() of a delivered delivery, status: expected delivered, got failed",
+            "every write says whether it landed": "markFailed() of a delivery that is already delivered: expected false, got true"
         },
         "MarkDeliveredCreates": {
-            "a worker write never creates a delivery": "getById() after markDelivered() of an unknown delivery: delivery \"d-delivered\" is in the storage"
+            "a worker write never creates a delivery": "getById() after markDelivered() of an unknown delivery: delivery \"d-delivered\" is in the storage",
+            "every write says whether it landed": "markDelivered() of a delivery the storage does not hold: expected false, got true"
         },
         "MarkFailedCreates": {
-            "a worker write never creates a delivery": "getById() after markFailed() of an unknown delivery: delivery \"d-failed\" is in the storage"
+            "a worker write never creates a delivery": "getById() after markFailed() of an unknown delivery: delivery \"d-failed\" is in the storage",
+            "every write says whether it landed": "markFailed() of a delivery the storage does not hold: expected false, got true"
         },
         "MarkDeliveredSettlesTheWholeClaim": {
             "an outcome touches only its own delivery": "status of a delivery claimed together with one that was delivered: expected pending, got delivered",
+            "every write says whether it landed": "markFailed() by the worker that holds the lease: expected true, got false",
             "an expired lease nobody took over still belongs to its worker": "getById() after save() under an expired lease nobody took over, status: expected pending, got delivered"
         },
         "MarkFailedSettlesTheWholeClaim": {
             "an outcome touches only its own delivery": "status of a delivery claimed together with one that was failed: expected pending, got failed"
         },
         "MarkDeliveredIgnoresTheToken": {
+            "every write says whether it landed": "markDelivered() after another worker took the delivery over: expected false, got true",
             "a copy whose lease was released is dropped": "getById() after markDelivered() of a copy whose lease was released, status: expected pending, got delivered",
             "an outcome under a lost lease is dropped": "getById() after markDelivered() by a worker whose lease was taken over, status: expected pending, got delivered"
         },
         "MarkFailedIgnoresTheToken": {
+            "every write says whether it landed": "markFailed() after another worker took the delivery over: expected false, got true",
             "a copy whose lease was released is dropped": "getById() after markFailed() of a copy whose lease was released, status: expected pending, got failed",
             "an outcome under a lost lease is dropped": "getById() after markFailed() by a worker whose lease was taken over, status: expected pending, got failed"
         },
@@ -356,6 +374,36 @@
             "a release touches only its own delivery": "claimReady() after one delivery of a claim was released: expected [\"d-1\"], got []",
             "releaseClaim without a token clears the lease": "claimReady() after the lease was cleared: expected [\"d-1\"], got []",
             "a copy whose lease was released is dropped": "getById() after save() of a copy whose lease was released: the delivery is not in the storage"
+        },
+        "SaveAlwaysAnswersTrue": {
+            "every write says whether it landed": "save() after another worker took the delivery over: expected false, got true"
+        },
+        "SaveAlwaysAnswersFalse": {
+            "every write says whether it landed": "save() of a new delivery: expected true, got false"
+        },
+        "MarkDeliveredAlwaysAnswersTrue": {
+            "every write says whether it landed": "markDelivered() after another worker took the delivery over: expected false, got true"
+        },
+        "MarkDeliveredAlwaysAnswersFalse": {
+            "every write says whether it landed": "markDelivered() by the worker that holds the lease: expected true, got false"
+        },
+        "MarkFailedAlwaysAnswersTrue": {
+            "every write says whether it landed": "markFailed() after another worker took the delivery over: expected false, got true"
+        },
+        "MarkFailedAlwaysAnswersFalse": {
+            "every write says whether it landed": "markFailed() by the worker that holds the lease: expected true, got false"
+        },
+        "FindPendingReadsAZeroLimitAsNone": {
+            "a limit below one claims and lists nothing": "findPending() with a limit of 0: expected [], got [\"d-1\",\"d-2\"]"
+        },
+        "FindPendingCutsANegativeLimitFromTheEnd": {
+            "a limit below one claims and lists nothing": "findPending() with a limit of -1: expected [], got [\"d-1\"]"
+        },
+        "ClaimReadsAZeroLimitAsNone": {
+            "a limit below one claims and lists nothing": "claimReady() with a limit of 0: expected [], got [\"d-1\",\"d-2\"]"
+        },
+        "ClaimCutsANegativeLimitFromTheEnd": {
+            "a limit below one claims and lists nothing": "claimReady() with a limit of -1: expected [], got [\"d-1\"]"
         }
     },
     "nonce": {

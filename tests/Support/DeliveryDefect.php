@@ -80,4 +80,14 @@ enum DeliveryDefect
     case ReleaseClearsTheWholeClaim;
     case ReleaseFinishes;
     case ReleaseRemovesTheDelivery;
+    case SaveAlwaysAnswersTrue;
+    case SaveAlwaysAnswersFalse;
+    case MarkDeliveredAlwaysAnswersTrue;
+    case MarkDeliveredAlwaysAnswersFalse;
+    case MarkFailedAlwaysAnswersTrue;
+    case MarkFailedAlwaysAnswersFalse;
+    case FindPendingReadsAZeroLimitAsNone;
+    case FindPendingCutsANegativeLimitFromTheEnd;
+    case ClaimReadsAZeroLimitAsNone;
+    case ClaimCutsANegativeLimitFromTheEnd;
 }

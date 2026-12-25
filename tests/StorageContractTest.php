@@ -118,7 +118,7 @@ final class StorageContractTest
             Assert::same($scenario->name, $name);
         }
 
-        Assert::same(\count(StorageContract::deliveryScenarios()), 40);
+        Assert::same(\count(StorageContract::deliveryScenarios()), 42);
         Assert::same(\count(StorageContract::nonceScenarios()), 6);
     }
 
@@ -142,7 +142,7 @@ final class StorageContractTest
             });
         }
 
-        Assert::same($built, 46);
+        Assert::same($built, 48);
     }
 
     /**
