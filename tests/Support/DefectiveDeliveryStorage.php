@@ -29,7 +29,24 @@ final class DefectiveDeliveryStorage implements WebhookDeliveryStorage
     ) {}
 
     #[\Override]
-    public function save(WebhookDelivery $delivery): void
+    public function save(WebhookDelivery $delivery): bool
+    {
+        $before = $this->deliveries[$this->id($delivery->getId())] ?? null;
+        $written = $this->write($delivery);
+
+        // what a database reports when it counts changed rows, not matched ones
+        if ($written && $this->is(DeliveryDefect::SaveAnswersFalseWhenNothingChanged) && $before == ($this->deliveries[$this->id($delivery->getId())] ?? null)) {
+            return false;
+        }
+
+        return match (true) {
+            $this->is(DeliveryDefect::SaveAlwaysAnswersTrue) => true,
+            $this->is(DeliveryDefect::SaveAlwaysAnswersFalse) => false,
+            default => $written,
+        };
+    }
+
+    private function write(WebhookDelivery $delivery): bool
     {
         $id = $this->id($delivery->getId());
         $token = $delivery->getClaimToken();
@@ -37,19 +54,19 @@ final class DefectiveDeliveryStorage implements WebhookDeliveryStorage
 
         if ($token !== null) {
             if ($this->is(DeliveryDefect::SaveOfAClaimedCopyIsDropped)) {
-                return;
+                return false;
             }
 
             if ($existing === null && !$this->is(DeliveryDefect::SaveOfAClaimedCopyCreates)) {
-                return;
+                return false;
             }
 
             if ($existing !== null && !$this->holds($id, $token) && !$this->is(DeliveryDefect::SaveOfAClaimedCopyIgnoresTheToken)) {
-                return;
+                return false;
             }
         } elseif (isset($this->leases[$id])) {
             if ($this->is(DeliveryDefect::SaveWithoutATokenIsDroppedUnderALease)) {
-                return;
+                return false;
             }
 
             if ($this->is(DeliveryDefect::SaveWithoutATokenClearsTheLease)) {
@@ -58,7 +75,7 @@ final class DefectiveDeliveryStorage implements WebhookDeliveryStorage
         }
 
         if ($existing !== null && ($this->is(DeliveryDefect::SaveKeepsTheFirst) || ($this->is(DeliveryDefect::SaveFoldsTheIdCaseAndKeepsTheFirst) && $id !== $delivery->getId()))) {
-            return;
+            return false;
         }
 
         $status = match (true) {
@@ -87,6 +104,8 @@ final class DefectiveDeliveryStorage implements WebhookDeliveryStorage
             lastAttemptAt: $delivery->getLastAttemptAt(),
             lastError: $error,
         );
+
+        return true;
     }
 
     #[\Override]
@@ -102,7 +121,7 @@ final class DefectiveDeliveryStorage implements WebhookDeliveryStorage
         $pending = $this->ordered($pending, DeliveryDefect::FindPendingInInsertionOrder, DeliveryDefect::FindPendingBreaksTiesBackwards);
 
         if (!$this->is(DeliveryDefect::FindPendingIgnoresTheLimit)) {
-            $pending = \array_slice($pending, 0, $limit);
+            $pending = \array_slice($pending, 0, $this->limit($limit, DeliveryDefect::FindPendingReadsAZeroLimitAsNone, DeliveryDefect::FindPendingCutsANegativeLimitFromTheEnd));
         }
 
         if ($this->is(DeliveryDefect::FindPendingClaims)) {
@@ -134,7 +153,7 @@ final class DefectiveDeliveryStorage implements WebhookDeliveryStorage
         $ready = $this->ordered($ready, DeliveryDefect::ClaimInInsertionOrder, DeliveryDefect::ClaimBreaksTiesBackwards);
 
         if (!$this->is(DeliveryDefect::ClaimIgnoresTheLimit)) {
-            $ready = \array_slice($ready, 0, $limit);
+            $ready = \array_slice($ready, 0, $this->limit($limit, DeliveryDefect::ClaimReadsAZeroLimitAsNone, DeliveryDefect::ClaimCutsANegativeLimitFromTheEnd));
         }
 
         $token = $this->is(DeliveryDefect::ClaimSharesOneToken) ? 'claim' : 'claim-' . ++$this->calls;
@@ -154,9 +173,9 @@ final class DefectiveDeliveryStorage implements WebhookDeliveryStorage
     }
 
     #[\Override]
-    public function markDelivered(WebhookDelivery $delivery): void
+    public function markDelivered(WebhookDelivery $delivery): bool
     {
-        $this->mark(
+        $marked = $this->mark(
             $delivery,
             $this->is(DeliveryDefect::MarkDeliveredWritesFailed) ? WebhookDeliveryStatus::Failed : WebhookDeliveryStatus::Delivered,
             DeliveryDefect::MarkDeliveredKeepsTheOldAttempt,
@@ -165,12 +184,18 @@ final class DefectiveDeliveryStorage implements WebhookDeliveryStorage
             DeliveryDefect::MarkDeliveredCreates,
             DeliveryDefect::MarkDeliveredSettlesTheWholeClaim,
         );
+
+        return match (true) {
+            $this->is(DeliveryDefect::MarkDeliveredAlwaysAnswersTrue) => true,
+            $this->is(DeliveryDefect::MarkDeliveredAlwaysAnswersFalse) => false,
+            default => $marked,
+        };
     }
 
     #[\Override]
-    public function markFailed(WebhookDelivery $delivery): void
+    public function markFailed(WebhookDelivery $delivery): bool
     {
-        $this->mark(
+        $marked = $this->mark(
             $delivery,
             $this->is(DeliveryDefect::MarkFailedWritesDelivered) ? WebhookDeliveryStatus::Delivered : WebhookDeliveryStatus::Failed,
             DeliveryDefect::MarkFailedKeepsTheOldAttempt,
@@ -179,6 +204,12 @@ final class DefectiveDeliveryStorage implements WebhookDeliveryStorage
             DeliveryDefect::MarkFailedCreates,
             DeliveryDefect::MarkFailedSettlesTheWholeClaim,
         );
+
+        return match (true) {
+            $this->is(DeliveryDefect::MarkFailedAlwaysAnswersTrue) => true,
+            $this->is(DeliveryDefect::MarkFailedAlwaysAnswersFalse) => false,
+            default => $marked,
+        };
     }
 
     #[\Override]
@@ -235,7 +266,7 @@ final class DefectiveDeliveryStorage implements WebhookDeliveryStorage
         return $this->is(DeliveryDefect::GetByIdLeaksTheToken) ? $delivery->withClaimToken($this->leases[$id]['token'] ?? null) : $delivery;
     }
 
-    private function mark(WebhookDelivery $delivery, WebhookDeliveryStatus $status, DeliveryDefect $keepsTheOldAttempt, DeliveryDefect $ignoresTheToken, DeliveryDefect $overwritesFinished, DeliveryDefect $creates, DeliveryDefect $settlesTheWholeClaim): void
+    private function mark(WebhookDelivery $delivery, WebhookDeliveryStatus $status, DeliveryDefect $keepsTheOldAttempt, DeliveryDefect $ignoresTheToken, DeliveryDefect $overwritesFinished, DeliveryDefect $creates, DeliveryDefect $settlesTheWholeClaim): bool
     {
         $id = $this->id($delivery->getId());
         $stored = $this->deliveries[$id] ?? null;
@@ -244,26 +275,28 @@ final class DefectiveDeliveryStorage implements WebhookDeliveryStorage
         if ($stored === null) {
             if ($this->is($creates)) {
                 $this->deliveries[$id] = $delivery->withStatus($status)->withClaimToken(null);
+
+                return true;
             }
 
-            return;
+            return false;
         }
 
         if ($stored->getStatus() !== WebhookDeliveryStatus::Pending && !$this->is($overwritesFinished)) {
-            return;
+            return false;
         }
 
         if ($token === null) {
             if (isset($this->leases[$id]) && $this->is(DeliveryDefect::MarkWithoutATokenIsFenced)) {
-                return;
+                return false;
             }
         } elseif (!$this->holds($id, $token) && !$this->is($ignoresTheToken)) {
-            return;
+            return false;
         } elseif ($this->is(DeliveryDefect::MarkOfAnExpiredLeaseIsDropped)
             && isset($this->leases[$id])
             && $delivery->getLastAttemptAt() >= $this->leases[$id]['at']->modify(sprintf('+%d seconds', $this->leases[$id]['seconds']))
         ) {
-            return;
+            return false;
         }
 
         $settled = [$id];
@@ -289,6 +322,20 @@ final class DefectiveDeliveryStorage implements WebhookDeliveryStorage
             );
             unset($this->leases[$settledId]);
         }
+
+        return true;
+    }
+
+    /**
+     * How many deliveries a listing may hand out: none for a limit below one.
+     */
+    private function limit(int $limit, DeliveryDefect $zeroIsNoLimit, DeliveryDefect $negativeCutsFromTheEnd): ?int
+    {
+        return match (true) {
+            $limit === 0 && $this->is($zeroIsNoLimit) => null,
+            $limit < 0 && $this->is($negativeCutsFromTheEnd) => $limit,
+            default => max(0, $limit),
+        };
     }
 
     private function overwritesTheStatus(WebhookDeliveryStatus $stored, WebhookDeliveryStatus $given): bool

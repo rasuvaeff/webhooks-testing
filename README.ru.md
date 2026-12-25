@@ -10,7 +10,7 @@
 [English version](README.md)
 
 Контрактные проверки для хранилищ [`rasuvaeff/webhooks`](https://github.com/rasuvaeff/webhooks):
-40 именованных сценариев для `WebhookDeliveryStorage` и 6 для `NonceStorage`
+42 именованных сценария для `WebhookDeliveryStorage` и 6 для `NonceStorage`
 показывают, делает ли ваша реализация то, на что рассчитывают диспетчер,
 воркеры и защита от повторов. Тестовый фреймворк не нужен.
 
@@ -107,7 +107,7 @@ getById() after save() by a worker whose lease was taken over, attempts: expecte
 
 | Элемент | Назначение |
 |---|---|
-| `StorageContract::deliveryScenarios()` | 40 проверок `WebhookDeliveryStorage`, `array<имя, DeliveryStorageScenario>` |
+| `StorageContract::deliveryScenarios()` | 42 проверки `WebhookDeliveryStorage`, `array<имя, DeliveryStorageScenario>` |
 | `StorageContract::nonceScenarios()` | 6 проверок `NonceStorage`, `array<имя, NonceStorageScenario>` |
 | `DeliveryStorageScenario::$name`, `NonceStorageScenario::$name` | имя сценария, совпадает с ключом массива |
 | `DeliveryStorageScenario::run(Closure $factory)` | `Closure(): WebhookDeliveryStorage` |

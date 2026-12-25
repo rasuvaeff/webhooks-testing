@@ -84,6 +84,34 @@ final class LeaseScenarios
         Check::same($storage->releaseClaim($claimed), expected: true, what: 'releaseClaim() by the worker after a save() by a copy without a token');
     }
 
+    public static function writesSayWhetherTheyLanded(WebhookDeliveryStorage $storage): void
+    {
+        Check::same($storage->save(Deliveries::make(id: 'd-1', createdAt: 1)), expected: true, what: 'save() of a new delivery');
+        Check::same($storage->save(Deliveries::make(id: 'd-2', createdAt: 2)), expected: true, what: 'save() of a second new delivery');
+        $overrun = Deliveries::claimExactly($storage, ['d-1', 'd-2']);
+
+        $attempted = $overrun[0]->withAttempt(Deliveries::at(1_010), 'HTTP 503');
+        Check::same($storage->save($attempted), expected: true, what: 'save() by the worker that holds the lease');
+        // the same copy again: nothing changes in the row, and the write still landed
+        Check::same($storage->save($attempted), expected: true, what: 'save() of the same copy a second time by the worker that holds the lease');
+
+        // the lease runs out and another worker takes both deliveries over
+        $holder = Deliveries::claim($storage, now: Deliveries::NOW + Deliveries::LEASE);
+        Check::ids($holder, ['d-1', 'd-2'], 'claimReady() once the lease has run out');
+
+        Check::same($storage->save($overrun[0]->withAttempt(Deliveries::at(1_390), 'late')), expected: false, what: 'save() after another worker took the delivery over');
+        Check::same($storage->markDelivered($overrun[0]->withAttempt(Deliveries::at(1_390))), expected: false, what: 'markDelivered() after another worker took the delivery over');
+        Check::same($storage->markFailed($overrun[1]->withAttempt(Deliveries::at(1_390), 'late')), expected: false, what: 'markFailed() after another worker took the delivery over');
+
+        Check::same($storage->markDelivered($holder[0]->withAttempt(Deliveries::at(1_400))), expected: true, what: 'markDelivered() by the worker that holds the lease');
+        Check::same($storage->markFailed($holder[1]->withAttempt(Deliveries::at(1_400), 'HTTP 410')), expected: true, what: 'markFailed() by the worker that holds the lease');
+
+        Check::same($storage->markFailed(Deliveries::make(id: 'd-1')), expected: false, what: 'markFailed() of a delivery that is already delivered');
+        Check::same($storage->markDelivered(Deliveries::make(id: 'd-2')), expected: false, what: 'markDelivered() of a delivery that has already failed');
+        Check::same($storage->markDelivered(Deliveries::make(id: 'd-ghost')), expected: false, what: 'markDelivered() of a delivery the storage does not hold');
+        Check::same($storage->markFailed(Deliveries::make(id: 'd-ghost')), expected: false, what: 'markFailed() of a delivery the storage does not hold');
+    }
+
     public static function releasedCopyIsDropped(WebhookDeliveryStorage $storage): void
     {
         $delivery = Deliveries::make(id: 'd-1');

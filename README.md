@@ -10,7 +10,7 @@
 [Русская версия](README.ru.md)
 
 Contract checks for storages of [`rasuvaeff/webhooks`](https://github.com/rasuvaeff/webhooks):
-40 named scenarios for `WebhookDeliveryStorage` and 6 for `NonceStorage` that
+42 named scenarios for `WebhookDeliveryStorage` and 6 for `NonceStorage` that
 tell whether your implementation does what the dispatcher, the workers and
 the replay guard rely on. No test framework is required.
 
@@ -107,7 +107,7 @@ scenario works with is passed to the storage as an argument.
 
 | Member | Purpose |
 |---|---|
-| `StorageContract::deliveryScenarios()` | 40 checks of `WebhookDeliveryStorage`, `array<name, DeliveryStorageScenario>` |
+| `StorageContract::deliveryScenarios()` | 42 checks of `WebhookDeliveryStorage`, `array<name, DeliveryStorageScenario>` |
 | `StorageContract::nonceScenarios()` | 6 checks of `NonceStorage`, `array<name, NonceStorageScenario>` |
 | `DeliveryStorageScenario::$name`, `NonceStorageScenario::$name` | the scenario name, same as the array key |
 | `DeliveryStorageScenario::run(Closure $factory)` | `Closure(): WebhookDeliveryStorage` |

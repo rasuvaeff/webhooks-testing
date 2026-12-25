@@ -37,6 +37,16 @@ final class ClaimScenarios
         Check::stored($storage, $delivery, 'getById() of a claimed delivery');
     }
 
+    public static function limitBelowOneAsksForNothing(WebhookDeliveryStorage $storage): void
+    {
+        Deliveries::save($storage, Deliveries::make(id: 'd-1', createdAt: 1), Deliveries::make(id: 'd-2', createdAt: 2));
+
+        Check::ids($storage->findPending(0), [], 'findPending() with a limit of 0');
+        Check::ids($storage->findPending(-1), [], 'findPending() with a limit of -1');
+        Check::ids(Deliveries::claim($storage, limit: 0), [], 'claimReady() with a limit of 0');
+        Check::ids(Deliveries::claim($storage, limit: -1), [], 'claimReady() with a limit of -1');
+    }
+
     public static function honoursLimit(WebhookDeliveryStorage $storage): void
     {
         Deliveries::save(
