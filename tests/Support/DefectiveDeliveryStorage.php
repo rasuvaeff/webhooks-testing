@@ -31,7 +31,13 @@ final class DefectiveDeliveryStorage implements WebhookDeliveryStorage
     #[\Override]
     public function save(WebhookDelivery $delivery): bool
     {
+        $before = $this->deliveries[$this->id($delivery->getId())] ?? null;
         $written = $this->write($delivery);
+
+        // what a database reports when it counts changed rows, not matched ones
+        if ($written && $this->is(DeliveryDefect::SaveAnswersFalseWhenNothingChanged) && $before == ($this->deliveries[$this->id($delivery->getId())] ?? null)) {
+            return false;
+        }
 
         return match (true) {
             $this->is(DeliveryDefect::SaveAlwaysAnswersTrue) => true,

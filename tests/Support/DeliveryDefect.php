@@ -80,6 +80,7 @@ enum DeliveryDefect
     case ReleaseClearsTheWholeClaim;
     case ReleaseFinishes;
     case ReleaseRemovesTheDelivery;
+    case SaveAnswersFalseWhenNothingChanged;
     case SaveAlwaysAnswersTrue;
     case SaveAlwaysAnswersFalse;
     case MarkDeliveredAlwaysAnswersTrue;

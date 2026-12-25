@@ -90,7 +90,10 @@ final class LeaseScenarios
         Check::same($storage->save(Deliveries::make(id: 'd-2', createdAt: 2)), expected: true, what: 'save() of a second new delivery');
         $overrun = Deliveries::claimExactly($storage, ['d-1', 'd-2']);
 
-        Check::same($storage->save($overrun[0]->withAttempt(Deliveries::at(1_010), 'HTTP 503')), expected: true, what: 'save() by the worker that holds the lease');
+        $attempted = $overrun[0]->withAttempt(Deliveries::at(1_010), 'HTTP 503');
+        Check::same($storage->save($attempted), expected: true, what: 'save() by the worker that holds the lease');
+        // the same copy again: nothing changes in the row, and the write still landed
+        Check::same($storage->save($attempted), expected: true, what: 'save() of the same copy a second time by the worker that holds the lease');
 
         // the lease runs out and another worker takes both deliveries over
         $holder = Deliveries::claim($storage, now: Deliveries::NOW + Deliveries::LEASE);

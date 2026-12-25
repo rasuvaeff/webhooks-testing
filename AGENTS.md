@@ -108,7 +108,9 @@ make release-check
   whether the write landed, and `every write says whether it landed` checks
   the answer on both sides of a takeover. A storage that drops a stale write
   correctly but answers `true` fails it — that is the point: the answer is the
-  only way a worker learns its lease was lost.
+  only way a worker learns its lease was lost. The scenario also saves the
+  same copy twice: MySQL reports changed rows, not matched ones, so a storage
+  that trusts the row count answers `false` for a write that landed.
 
 ## When you finish
 

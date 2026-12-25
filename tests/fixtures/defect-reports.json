@@ -375,6 +375,9 @@
             "releaseClaim without a token clears the lease": "claimReady() after the lease was cleared: expected [\"d-1\"], got []",
             "a copy whose lease was released is dropped": "getById() after save() of a copy whose lease was released: the delivery is not in the storage"
         },
+        "SaveAnswersFalseWhenNothingChanged": {
+            "every write says whether it landed": "save() of the same copy a second time by the worker that holds the lease: expected true, got false"
+        },
         "SaveAlwaysAnswersTrue": {
             "every write says whether it landed": "save() after another worker took the delivery over: expected false, got true"
         },
