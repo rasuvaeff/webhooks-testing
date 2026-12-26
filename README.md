@@ -19,7 +19,7 @@ the replay guard rely on. No test framework is required.
 ## Requirements
 
 - PHP 8.3+
-- `rasuvaeff/webhooks` ^0.1
+- `rasuvaeff/webhooks` ^1.0
 
 ## Installation
 
