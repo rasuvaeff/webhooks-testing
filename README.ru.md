@@ -19,7 +19,7 @@
 ## Требования
 
 - PHP 8.3+
-- `rasuvaeff/webhooks` ^0.1
+- `rasuvaeff/webhooks` ^1.0
 
 ## Установка
 
